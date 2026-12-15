@@ -59,6 +59,32 @@ test("真实 ConversationComposer 的新旧会话回车及按钮发送", { timeo
       }
     }
   }
+  for (const [locale, label] of [
+    ["zh-CN", "持久"],
+    ["en-US", "Persistent"],
+  ]) {
+    await t.test(`${locale} 选择持久档后更改速度，发送保留原始档位`, async () => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto(locale === "en-US" ? `${url}?english` : url);
+      const trigger = page.getByTestId("chat-thought-level-select-trigger");
+      await trigger.click();
+      const item = page.getByTestId("chat-thought-level-select-item-persistent");
+      assert.equal(await item.innerText(), label);
+      await item.click();
+      await page.getByTestId("chat-model-speed-trigger").click();
+      await page.getByTestId("chat-model-speed-standard").click();
+      assert.equal(await trigger.getAttribute("aria-label"), label);
+      const editor = page.getByTestId("v4-composer-input");
+      await editor.fill("持久档回归测试");
+      await editor.press("Enter");
+      await page.getByText("created-session", { exact: true }).waitFor();
+      const calls = await page.evaluate(() => globalThis.__sendFixture.calls);
+      assert.deepEqual(calls[0].options.submission.modelSelection.options, {
+        reasoningLevel: "persistent",
+        speed: "standard",
+      });
+    });
+  }
   await runMultiSessionSendCases(t, browser, url);
   await t.test("发送失败保留原输入，明确错误后可以重试", async () => {
     await page.goto(url);

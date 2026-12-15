@@ -17,6 +17,9 @@
 11. 草稿改选触发 Host 有效选择重新读取期间，同一目标的独立模型目录读取继续供工具条展示推理和速度菜单；不得拿旧输入的有效选择覆盖新草稿。目标工作区或服务变更时目录读取须重新绑定，提交仍需等待当前输入的有效选择确认。读失败时保留草稿和可见控件，但阻止未经校验的提交。
 12. Composer 模型触发器在同一行显示 provider 与 model。空间充足时应展示完整名称；空间不足时由工具条布局投影依次隐藏 provider、约束 model 宽度，最后退化为模型图标，不能通过换行增加工具条高度。系统“减少动态效果”设置只关闭滚动动画，不得改变标签几何或截断策略。
 
+13. OpenAI Responses 的 `gpt-6.3-astra`（含 `openai/` 前缀）提供“持久 / Persistent”档位。它是显式选择的长任务模式，不是更高的推理上限；放在 `ultra` 之前，避免新任务默认进入持久模式。其他模型和 API 不继承该规则。
+14. 选择、排队和恢复使用 `persistent` 原值。仅在构造 Responses 请求时按 [Codex 的请求映射](https://github.com/openai/codex/blob/6b5312b8cd19a173a6f71934ff5086ce015c3f94/codex-rs/protocol/src/openai_models/reasoning_effort.rs) 转为 `reasoning.effort: "disabled"`，不能套用通用“关闭”档位的 `none`；`ultra` 对应 `max`。沿用 LCode 现有任务循环、权限和停止条件，不在任务结束后自动启动新一轮工作。供应商拒绝时不自动改档重试。
+
 ## 所有者与接口
 
 - Built-in Provider Config 拥有推理与速度 Option Specs，以及按 API 类型定义的 Option Map。
@@ -48,6 +51,8 @@ Built-in/API-type rules
 - UI 不根据供应商名称猜测请求字段，也不直接调用平台 API。
 
 ## 验收
+
+- 在 GPT-6.3 Astra 的 Responses 菜单中手动选“持久”，切换速度后提交，仍保存 `persistent`；检查实际发送的请求只有映射后的 `disabled` 和对应速度。新建任务不自动选“持久”。换到不支持的模型后不保留该档位。
 
 - 选择 `grok-4.7` 后，推理菜单显示“低 / 中 / 高 / 极高”，不再只有“关闭 / 开启”。
 - OpenAI、Anthropic、xAI、其他内置供应商以及自定义供应商的模型均显示“标准 / 快速”速度菜单；新会话的空草稿和主动选模默认最高推理档与“快速”，上一任务即便使用“标准”，也只继承模型身份。当前草稿手动切成“标准”后重渲染仍保持“标准”。

@@ -4,6 +4,8 @@ import { resolve } from "node:path";
 import test from "node:test";
 import {
   ApiKeyAccessConfig,
+  completeNewModelSelection,
+  normalizeModelSelection,
   ProviderApiConfig,
   ProviderConfig,
   parseLCodeBuiltinModelConfigRules,
@@ -67,6 +69,62 @@ test("custom providers inherit multilevel reasoning and speed from the built-in 
         "disabled",
       );
     }
+  }
+});
+
+test("Persistent is opt-in for GPT-6.3 Astra Responses selections only", () => {
+  const modelId = "gpt-6.3-astra";
+  const providerId = "user-custom-provider";
+  const values = ["low", "medium", "high", "xhigh", "max", "persistent", "ultra"];
+  for (const id of [modelId, "openai/gpt-6.3-astra"]) {
+    assert.deepEqual(modelConfig("openai-responses", id).optionSpecs?.reasoningLevel?.values, values);
+  }
+  for (const id of ["gpt-6-astra", "gpt-6.2-astra", "gpt-6.3-astral", "other-gpt-6.3-astra"]) {
+    assert.ok(!modelConfig("openai-responses", id).optionSpecs?.reasoningLevel?.values?.includes("persistent"));
+  }
+  for (const api of ["openai-chat-completions", "anthropic-messages"] as const) {
+    assert.ok(!modelConfig(api, modelId).optionSpecs?.reasoningLevel?.values?.includes("persistent"));
+  }
+
+  const models = [modelId, "gpt-6-astra"].map((id) => {
+    const specs = modelConfig("openai-responses", id).optionSpecs!;
+    return {
+      modelId: id,
+      config: {
+        optionSpecs: {
+          reasoningLevel: { values: specs.reasoningLevel!.values! },
+          speed: { values: specs.speed!.values! },
+        },
+      },
+    };
+  });
+  const registry = { providers: [{ providerId, models }] };
+  const identity = { providerId, modelId };
+  assert.equal(completeNewModelSelection(registry, identity)?.options?.reasoningLevel, "ultra");
+  const selection = { ...identity, options: { reasoningLevel: "persistent", speed: "standard" } };
+  assert.deepEqual(normalizeModelSelection(registry, JSON.parse(JSON.stringify(selection))), selection);
+  assert.deepEqual(normalizeModelSelection(registry, { ...selection, modelId: "gpt-6-astra" }), {
+    providerId, modelId: "gpt-6-astra",
+  });
+});
+
+test("GPT-6.3 Astra maps local modes only at the Responses boundary", async () => {
+  const { compileModelOptionMaps } = await import("@lcode/model-option-map");
+  const specs = modelConfig("openai-responses", "gpt-6.3-astra").optionSpecs!;
+  const maps = compileModelOptionMaps({
+    reasoningLevel: { map: specs.reasoningLevel!.map! },
+    maxOutputTokens: { map: specs.maxOutputTokens!.map! },
+    speed: { map: specs.speed!.map! },
+  });
+  for (const [reasoningLevel, effort] of [
+    ["persistent", "disabled"],
+    ["ultra", "max"],
+    ["high", "high"],
+  ] as const) {
+    const body = maps.apply({}, { reasoningLevel, maxOutputTokens: 2048, speed: "fast" });
+    assert.deepEqual({ ...(body.reasoning as Record<string, unknown>) }, { effort });
+    assert.equal(body.service_tier, "priority");
+    assert.equal(body.reasoning_effort, undefined);
   }
 });
 

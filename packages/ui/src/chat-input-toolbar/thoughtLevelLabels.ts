@@ -20,6 +20,7 @@ const LABEL_IDS: Record<string, string> = {
   xhigh: "chat.toolbar.thoughtLevel.value.xhigh",
   max: "chat.toolbar.thoughtLevel.value.max",
   ultra: "chat.toolbar.thoughtLevel.value.ultra",
+  persistent: "chat.toolbar.thoughtLevel.value.persistent",
 };
 
 export function thoughtLevelLabelId(value: string): string | undefined {

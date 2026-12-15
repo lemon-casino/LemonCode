@@ -17,6 +17,7 @@ import {
   SessionWorktreePreparation,
 } from "@/worktree/WorktreeConversationPreparation.js";
 import { createComposerSubmissionConfig } from "@/v4/composer/composerSubmissionConfig.js";
+import { updateDraftModelSelectionOption } from "@/v4/composer/draftModelSelection.js";
 import type { V4ComposerDraft } from "@/v4/composer/composerDraftStore.js";
 import { ServiceProvider } from "@/hooks/useServices.js";
 import { PlatformProvider } from "@/hooks/usePlatform.js";
@@ -55,7 +56,7 @@ const view = {
           modelId: "demo",
           config: {
             optionSpecs: {
-              reasoningLevel: { values: ["low", "high"], map: "{}" },
+              reasoningLevel: { values: ["low", "persistent", "high"], map: "{}" },
               maxOutputTokens: { max: 4096, map: "{}" },
               speed: { values: ["standard", "fast"], map: "{}" },
             },
@@ -314,8 +315,14 @@ function App() {
       }}
       onStop={() => {}}
       onSelectModel={() => {}}
-      onSelectThought={() => {}}
-      onSelectSpeed={() => {}}
+      onSelectThought={(value, model) => {
+        const next = updateDraftModelSelectionOption(config, model, "reasoningLevel", value);
+        if (next) setDraft((current) => ({ ...current, modelSelection: next }));
+      }}
+      onSelectSpeed={(value, model) => {
+        const next = updateDraftModelSelectionOption(config, model, "speed", value);
+        if (next) setDraft((current) => ({ ...current, modelSelection: next }));
+      }}
       onSwitchMode={() => {}}
     />
   );
