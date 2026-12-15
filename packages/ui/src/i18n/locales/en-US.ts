@@ -5061,6 +5061,7 @@ const enUS: Record<string, string> = {
   "chat.toolbar.thoughtLevel.value.xhigh": "Extra high",
   "chat.toolbar.thoughtLevel.value.max": "Max",
   "chat.toolbar.thoughtLevel.value.ultra": "Ultra",
+  "chat.toolbar.thoughtLevel.value.persistent": "Persistent",
   "chat.toolbar.speed.tooltip": "Model speed",
   "chat.toolbar.speed.standard": "Standard",
   "chat.toolbar.speed.fast": "Fast",

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": 32,
+  "revision": 33,
   "config": {
     "providerConfigRules": {
       "templateRules": [
@@ -3159,6 +3159,18 @@
             "optionSpecs": {
               "reasoningLevel": {
                 "map": "{\n  \"thinking\": {\n    \"type\": reasoningLevel == \"enabled\" ? \"enabled\" : \"disabled\"\n  }\n}"
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "(?:openai/)?gpt-6\\.3-astra",
+          "apiTypeMatch": "openai-responses",
+          "config": {
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": ["low", "medium", "high", "xhigh", "max", "persistent", "ultra"],
+                "map": "{\n  \"reasoning\": {\n    \"effort\": reasoningLevel == \"persistent\" ? \"disabled\" : reasoningLevel == \"ultra\" ? \"max\" : reasoningLevel\n  }\n}"
               }
             }
           }
